@@ -1,0 +1,16 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# runtime
+data/
+logs/
+media/out/
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+wp-plugin/dev/posts.json
+wp-plugin/dev/chain_posts.json

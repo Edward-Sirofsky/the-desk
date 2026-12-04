@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks any commit that contains a secret. Installed by: ln -sf ../../ops/pre-commit .git/hooks/pre-commit
+exec /opt/homebrew/bin/gitleaks git --pre-commit --staged --redact --no-banner

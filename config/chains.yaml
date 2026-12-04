@@ -1,0 +1,24 @@
+# Chains shown on The Desk. Enabling one should need only this file plus a first data run.
+chains:
+  - slug: solana
+    name: Solana
+    coingecko_category: solana-ecosystem      # verified 2026-12-04 via /coins/categories/list
+    coingecko_network: solana                 # GeckoTerminal on-chain network id
+    coingecko_platform: solana                # asset platform id in /coins/list?include_platform=true
+    native_coin_id: solana                    # for the 7-day chart
+    rpc_url: https://api.mainnet-beta.solana.com
+    enabled: true
+  - slug: ethereum
+    name: Ethereum
+    coingecko_category: ethereum-ecosystem
+    coingecko_network: eth
+    coingecko_platform: ethereum
+    native_coin_id: ethereum
+    enabled: false
+  - slug: base
+    name: Base
+    coingecko_category: base-ecosystem
+    coingecko_network: base
+    coingecko_platform: base
+    native_coin_id: ethereum
+    enabled: false

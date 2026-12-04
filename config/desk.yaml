@@ -1,0 +1,56 @@
+coingecko:
+  base_url: https://api.coingecko.com/api/v3
+  daily_call_budget: 280
+  monthly_call_budget: 9000
+  critical_only_above_pct: 90      # above this % of a budget, only critical jobs may call
+  alert_at_pct: [90, 100]
+
+risk_flags:                         # Hot on-chain pool labels
+  low_liquidity_usd: 50000
+  new_pool_hours: 24
+  fdv_to_liquidity_max: 100
+  heavy_selling_ratio: 2.0          # h1 sells / buys
+
+stablecoins:                        # excluded from movers, and stable/stable pools are dropped
+  symbols: [usdt, usdc, usds, dai, pyusd, usde, fdusd, tusd, usdg, usd1, eurc, usdy, susd, frax, gho, rlusd]
+
+snapshot:
+  max_bytes: 524288
+  movers: 5
+  mover_min_market_cap_usd: 10000000   # ignore illiquid micro-caps in Top movers
+  mover_min_volume_usd: 500000
+  chart_points: 84                     # 7-day chart downsampled to ~2h steps
+  hot_pools: 8
+  stale_after_minutes: 45            # older than this → "data delayed"
+
+allowed_image_hosts:
+  - coin-images.coingecko.com
+  - assets.coingecko.com
+
+cadence_minutes:                     # how often each source is refreshed (collect runs every 15 min)
+  markets: 15
+  tps: 15
+  trending_pools: 30
+  category: 1440                     # CoinGecko returns null totals for solana-ecosystem (2026-12-04); checked daily
+  chart: 60
+  new_pools: 480
+  fx: 1440
+  classification: 1440
+  mover_news: 60                     # Google News RSS + BlockDesk search (free)
+
+# Top movers on a chain desk show only that chain's own tokens.
+# A token qualifies if CoinGecko lists it on this chain's platform only (or it is allow-listed),
+# and it is not in any excluded category (refreshed daily, page 1 = top 250 by market cap).
+movers_filter:
+  allow_ids: [solana, pyth-network, render-token, wormhole, helium, jito-governance-token]
+  exclude_categories:
+    - stablecoins
+    - wrapped-tokens
+    - bridged-tokens
+    - liquid-staking-tokens
+    - liquid-staked-sol
+    - tokenized-stock
+    - xstocks-ecosystem
+    - tokenized-btc
+    - tokenized-gold
+    - real-world-assets-rwa

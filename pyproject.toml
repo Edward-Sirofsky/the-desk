@@ -1,0 +1,45 @@
+[project]
+name = "blockdesk-desk"
+version = "0.1.0"
+description = "BlockDesk News: The Desk (multi-chain news + market data) and the research-first article pipeline"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx>=0.27",
+    "tenacity>=8.2",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "structlog>=24.1",
+    "jsonschema>=4.22",
+]
+
+[project.optional-dependencies]
+# Needed from Phase 2 on; kept separate so Phase 1 installs fast
+pipeline = [
+    "feedparser>=6.0",
+    "trafilatura>=1.9",
+    "scikit-learn>=1.5",
+    "anthropic>=0.40",
+    "jinja2>=3.1",
+    "playwright>=1.45",
+]
+
+[project.scripts]
+desk = "common.cli:main"
+
+[dependency-groups]
+dev = [
+    "playwright>=1.65.3",
+    "pytest>=8.2",
+    "respx>=0.21",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["common", "collector", "engine", "publisher", "approvals", "budget"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
