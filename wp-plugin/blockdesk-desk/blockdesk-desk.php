@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       BlockDesk Desk
  * Description:       The Desk: live on-chain data and news at /desk/. Data is pushed from the BlockDesk Mac; this plugin stores it and renders the pages.
- * Version:           0.2.5
+ * Version:           0.2.7
  * Requires at least: 6.3
  * Requires PHP:      8.0
  * Author:            BlockDesk News
@@ -12,7 +12,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'BDD_VER', '0.2.5' );
+define( 'BDD_VER', '0.2.7' );
 define( 'BDD_DIR', __DIR__ );
 define( 'BDD_URL', plugin_dir_url( __FILE__ ) );
 define( 'BDD_MAX_BYTES', 524288 );

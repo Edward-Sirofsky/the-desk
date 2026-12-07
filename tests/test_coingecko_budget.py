@@ -80,3 +80,46 @@ def test_client_does_not_retry_401(conn, cfg):
         cg.get("/ping")
     assert e.value.status == 401
     assert conn.execute("SELECT COUNT(*) FROM api_calls").fetchone()[0] == 1
+
+
+PRO = "https://pro-api.coingecko.com/api/v3"
+
+
+class _S:
+    def __init__(self, **env):
+        self.env = env
+
+    def secret(self, k):
+        return self.env.get(k, "")
+
+
+def _desk_cfg(cfg):
+    return {"coingecko": cfg["coingecko"],
+            "coingecko_pro": {**cfg["coingecko"], "base_url": PRO, "until": "2026-12-31"}}
+
+
+@respx.mock
+def test_paid_key_used_until_end_date(conn, cfg):
+    from datetime import date
+    from collector.coingecko import make_client
+    route = respx.get(f"{PRO}/ping").mock(return_value=httpx.Response(200, json={"ok": 1}))
+    s = _S(COINGECKO_API_KEY="CG-demo", COINGECKO_PRO_KEY="CG-pro")
+    cg = make_client(conn, _desk_cfg(cfg), s, today=date(2026, 12, 7))
+    assert cg.get("/ping") == {"ok": 1} and cg.plan == "pro"
+    assert route.calls[0].request.headers["x-cg-pro-api-key"] == "CG-pro"
+    assert make_client(conn, _desk_cfg(cfg), s, today=date(2027, 1, 1)).plan == "demo"
+    assert make_client(conn, _desk_cfg(cfg), _S(COINGECKO_API_KEY="CG-demo"), today=date(2026, 12, 7)).plan == "demo"
+
+
+@respx.mock
+def test_refused_paid_key_falls_back_to_demo(conn, cfg):
+    from datetime import date
+    from collector.coingecko import make_client
+    respx.get(f"{PRO}/ping").mock(return_value=httpx.Response(401, json={"error": "expired"}))
+    demo = respx.get(f"{BASE}/ping").mock(return_value=httpx.Response(200, json={"ok": 2}))
+    sent = []
+    s = _S(COINGECKO_API_KEY="CG-demo", COINGECKO_PRO_KEY="CG-pro")
+    cg = make_client(conn, _desk_cfg(cfg), s, today=date(2026, 12, 7), notify=sent.append)
+    assert cg.get("/ping") == {"ok": 2} and cg.plan == "demo"
+    assert demo.calls[0].request.headers["x-cg-demo-api-key"] == "CG-demo"
+    assert len(sent) == 1

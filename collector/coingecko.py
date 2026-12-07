@@ -1,4 +1,4 @@
-"""CoinGecko Demo-plan client with a hard call-budget guard.
+"""CoinGecko client (Demo plan, or the hackathon paid key until it ends) with a hard call-budget guard.
 
 - Header auth `x-cg-demo-api-key` (verified 2026-12-04: /ping → 200 with header, 401 without).
 - Every request (including retries) is logged in api_calls and counts toward the budget.
@@ -79,16 +79,38 @@ def check_budget(conn, cfg: dict, *, critical: bool, notify=None, now: datetime 
     return u
 
 
+DEMO_HEADER = "x-cg-demo-api-key"
+PRO_HEADER = "x-cg-pro-api-key"
+
+
 class CoinGeckoClient:
     def __init__(self, conn, cfg: dict, api_key: str, *, notify=None, transport: httpx.BaseTransport | None = None,
-                 max_attempts: int = 3, backoff_s: float = 2.0):
+                 max_attempts: int = 3, backoff_s: float = 2.0, header: str = DEMO_HEADER,
+                 fallback: tuple[dict, str] | None = None):
         if not api_key:
             raise ValueError("COINGECKO_API_KEY is empty")
-        self.conn, self.cfg, self.notify = conn, cfg, notify
+        self.conn, self.notify = conn, notify
         self.max_attempts, self.backoff_s = max_attempts, backoff_s
-        self.http = httpx.Client(base_url=cfg["base_url"], timeout=30, transport=transport,
-                                 headers={"x-cg-demo-api-key": api_key, "accept": "application/json",
+        self.transport = transport
+        self.fallback = fallback          # (demo cfg, demo key): used if the paid key is refused
+        self._connect(cfg, api_key, header)
+
+    def _connect(self, cfg: dict, api_key: str, header: str):
+        self.cfg, self.plan = cfg, "pro" if header == PRO_HEADER else "demo"
+        self.http = httpx.Client(base_url=cfg["base_url"], timeout=30, transport=self.transport,
+                                 headers={header: api_key, "accept": "application/json",
                                           "user-agent": "blockdesk-desk/0.1"})
+
+    def _fall_back(self) -> bool:
+        """Paid key refused (expired or revoked): switch to the free Demo key for the rest of this run."""
+        if not self.fallback:
+            return False
+        cfg, key = self.fallback
+        self.fallback = None
+        self._connect(cfg, key, DEMO_HEADER)
+        if self.notify and alert_once(self.conn, f"cg_pro_refused:{utcnow():%Y-%m-%d}"):
+            self.notify("⚠️ CoinGecko paid key was refused. The Desk switched back to the free Demo key.")
+        return True
 
     def _log(self, endpoint: str, status: int | None, ms: int, critical: bool, error: str | None = None):
         self.conn.execute(
@@ -113,6 +135,8 @@ class CoinGeckoClient:
                 if r.is_success:
                     return r.json()
                 last = CoinGeckoError(r.status_code, r.text[:200])
+                if r.status_code in (401, 403) and self._fall_back():
+                    return self.get(path, params, critical=critical)
                 if r.status_code not in (429, 500, 502, 503, 504):
                     raise last          # 401/404 etc: retrying won't help
             if attempt < self.max_attempts:
@@ -159,3 +183,21 @@ class CoinGeckoClient:
     def pools_multi(self, network: str, addresses: list[str]):
         """Up to 30 pools per call."""
         return self.get(f"/onchain/networks/{network}/pools/multi/{','.join(addresses[:30])}")
+
+    # --- holder data (verified 2026-12-07: info works on Demo; holders_chart needs the paid key) ---
+    def token_info(self, network: str, address: str):
+        return self.get(f"/onchain/networks/{network}/tokens/{address}/info")
+
+    def holders_chart(self, network: str, address: str, days: int = 7):
+        return self.get(f"/onchain/networks/{network}/tokens/{address}/holders_chart", {"days": days})
+
+
+def make_client(conn, desk_cfg: dict, settings, *, notify=None, today=None) -> CoinGeckoClient:
+    """Use the hackathon paid key (COINGECKO_PRO_KEY) until its end date, with the Demo key as fallback."""
+    demo_cfg, demo_key = desk_cfg["coingecko"], settings.secret("COINGECKO_API_KEY")
+    pro_cfg, pro_key = desk_cfg.get("coingecko_pro"), settings.secret("COINGECKO_PRO_KEY")
+    today = today or utcnow().date()
+    if pro_cfg and pro_key and today.isoformat() <= str(pro_cfg["until"]):
+        return CoinGeckoClient(conn, pro_cfg, pro_key, notify=notify, header=PRO_HEADER,
+                               fallback=(demo_cfg, demo_key) if demo_key else None)
+    return CoinGeckoClient(conn, demo_cfg, demo_key, notify=notify)

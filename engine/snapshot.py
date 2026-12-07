@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 from common.db import iso, load_source, parse_iso, utcnow
 from common.settings import CONFIG_DIR, Chain
 from engine import insight as ins
+from engine.holders import holder_read, pool_base_token
 
 GLOBAL = "_global"
 
@@ -179,6 +180,7 @@ def build_hot_pools(payload: dict | None, cfg: dict, network: str, now: datetime
             "name": name,
             "dex": dex,
             "address": addr,
+            "token": pool_base_token(p, network),
             "url": f"https://www.geckoterminal.com/{network}/pools/{addr}" if addr else None,
             "price_usd": _num(a.get("base_token_price_usd")),
             "liquidity_usd": _num(a.get("reserve_in_usd")),
@@ -263,6 +265,20 @@ def build_snapshot(conn, chain: Chain, cfg: dict, now: datetime | None = None) -
             cov = e.get("coverage")
             m["coverage"] = cov if cov and str(cov.get("url", "")).startswith("https://") else None
     pools = build_hot_pools(pools, cfg, chain.coingecko_network, now)
+    holders, h_at = load_source(conn, chain.slug, "holders")
+    if holders and h_at and now - h_at <= timedelta(hours=cfg["holders"]["max_age_hours"]):
+        addrs = (classification or {}).get("addresses") or {}
+        for m in movers["gainers"] + movers["losers"]:
+            if addrs.get(m["id"]):
+                m["token"] = addrs[m["id"]]
+            r = holder_read(m["change_24h_pct"], holders.get(addrs.get(m["id"]) or ""), cfg["holders"])
+            if r:
+                m["holders"] = r
+        for p in pools:
+            r = holder_read(p.get("change_24h_pct"), holders.get(p.get("token") or ""), cfg["holders"])
+            if r:
+                p["holders"] = r
+        sources["holders"] = _source_meta(h_at, now, cfg["holders"]["max_age_hours"] * 60)
     chart_pts = build_chart(chart, cfg["snapshot"]["chart_points"])
     sym = ((native or {}).get("symbol") or chain.slug).upper()
     sources["mover_news"] = _source_meta(mn_at, now, 180)

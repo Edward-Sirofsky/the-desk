@@ -127,6 +127,12 @@
               "$ref": "#/$defs/news"
             }
           ]
+        },
+        "holders": {
+          "$ref": "#/$defs/holders"
+        },
+        "token": {
+          "$ref": "#/$defs/str"
         }
       },
       "additionalProperties": false
@@ -171,6 +177,57 @@
         },
         "published_at": {
           "$ref": "#/$defs/ts"
+        }
+      }
+    },
+    "holders": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "note"
+      ],
+      "properties": {
+        "count": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "change_24h": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "change_24h_pct": {
+          "$ref": "#/$defs/num"
+        },
+        "change_7d_pct": {
+          "$ref": "#/$defs/num"
+        },
+        "days": {
+          "$ref": "#/$defs/num"
+        },
+        "top10_pct": {
+          "$ref": "#/$defs/num"
+        },
+        "as_of": {
+          "$ref": "#/$defs/str"
+        },
+        "verdict": {
+          "enum": [
+            "real",
+            "thin",
+            "exit",
+            "dip",
+            "leaving",
+            "steady"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400
         }
       }
     }
@@ -316,6 +373,12 @@
               "caution",
               "high"
             ]
+          },
+          "token": {
+            "$ref": "#/$defs/str"
+          },
+          "holders": {
+            "$ref": "#/$defs/holders"
           }
         }
       }

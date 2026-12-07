@@ -39,10 +39,14 @@ Paste any Solana token address, or type a name. The page reads live on-chain dat
 
 Every time The Desk lists a trending pool, it saves the pool's price and risk label. About a day later it checks the price again, and the tab shows what happened. In the first checks (7 Dec), pools we warned about fell a median 83.7% (8 of 8 fell, 6 lost more than half), against a median 2.8% fall for pools with no warning signs. The page updates as new checks come in.
 
+### Real rally or not?
+
+A price can rise because new buyers arrive, or because the same few wallets trade it up. For each big Solana mover and each hot pool, The Desk compares the price move with the change in the number of holder wallets over 24 hours (and 7 days), and adds a one-line verdict: **real** (new wallets are buying), **thin** (few new buyers), or a warning when holders leave during a rise. It also shows how much the top 10 wallets hold. The token checker shows the same line for any token. Holder history comes from CoinGecko's on-chain holder data, which needs a paid API key; with the free Demo key the line is simply left out.
+
 ### Watchlist
 ![Watchlist](docs/screenshots/watchlist.png)
 
-Tap ☆ on any coin, pool or checked token to follow it. It's saved in your browser, with no account needed. The watchlist shows live prices, the change since you added it, and an alert when something moves 10% or more.
+Tap ☆ on any coin, pool or checked token to follow it (a "tap ☆ to follow" hint shows the first time, and a note confirms each add). It's saved in your browser, with no account needed. The watchlist shows live prices, the change since you added it, and an alert when something moves 10% or more.
 
 ### Around the room
 - **Vitals screen:** SOL price, market cap, 24h volume, live network speed (TPS), a 7-day chart, and the trending pool to be careful with.
@@ -79,6 +83,8 @@ CoinGecko data is at the core of every screen. A Python collector calls the API 
 | SOL 7-day price chart | `/coins/solana/market_chart` | 1 h |
 | Which tokens are really Solana-native | `/coins/list?include_platform=true` | daily |
 | Currency conversion | `/exchange_rates` | daily |
+| Holder count, top-10 share, mint/freeze authority for movers and hot pools | `/onchain/networks/solana/tokens/{address}/info` | 1 h |
+| Holder count over the last 7 days (real rally or not?) | `/onchain/networks/solana/tokens/{address}/holders_chart` (paid key) | 1 h |
 
 In the visitor's browser, the token checker and watchlist read CoinGecko's public on-chain API (GeckoTerminal) and `/simple/price` directly. No API key ever reaches the browser, and answers are cached for a minute to stay inside the public rate limit.
 
@@ -136,6 +142,7 @@ The whole project was started and built from 4 December 2026, during the CoinGec
 
 - **4 Dec:** data collector with call budgets, Solana snapshot, movers with news, plain-English pool risk, and the first desk on blockdesk.news.
 - **7 Dec:** market mood, unusual trading, the warning track record, 3 things to know today, the token checker, the watchlist, tap-to-explain, the new illustrated three-screen desk with the monster, the site-wide header box and the phone layout.
+- **7 Dec (later):** support for a paid CoinGecko key (used for the hackathon, with automatic fallback to the free Demo key if it is refused or expires), the "real rally or not?" holder test on movers, hot pools and the token checker, and easier watchlist stars.
 
 ## Rights
 

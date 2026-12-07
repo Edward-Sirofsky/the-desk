@@ -9,12 +9,13 @@ import json
 from datetime import timedelta
 
 from approvals import telegram
-from collector.coingecko import BudgetExceeded, CoinGeckoClient
+from collector.coingecko import BudgetExceeded, CoinGeckoError, make_client
 from collector.news import collect_mover_news
 from collector.solana_rpc import fetch_tps
 from common.db import alert_once, last_attempt, load_source, record_failure, save_source, utcnow
 from common.settings import DATA_DIR, get_settings
 from engine import insight as ins
+from engine.holders import pool_base_token, summarize_holders
 from engine.snapshot import build_movers, build_snapshot, validate_snapshot
 
 GLOBAL = "_global"
@@ -56,7 +57,7 @@ def _run_source(conn, log, chain: str, source: str, fn) -> bool:
 def run(conn, log, *, force: bool = False) -> dict[str, dict]:
     s = get_settings()
     cfg, cad = s.desk, s.desk["cadence_minutes"]
-    cg = CoinGeckoClient(conn, cfg["coingecko"], s.secret("COINGECKO_API_KEY"), notify=notify)
+    cg = make_client(conn, cfg, s, notify=notify)
 
     if _due(conn, GLOBAL, "fx", cad["fx"], force):
         _run_source(conn, log, GLOBAL, "fx", lambda: _fx(cg.exchange_rates()))
@@ -108,6 +109,9 @@ def run(conn, log, *, force: bool = False) -> dict[str, dict]:
                 mv = build_movers(markets or [], cfg, cls)
                 return collect_mover_news(mv["gainers"] + mv["losers"], s.get("WP_BASE_URL", "https://blockdesk.news"))
             _run_source(conn, log, ch.slug, "mover_news", _news)
+        # Holder counts over time need the paid key (hackathon access until 31 Dec). Skipped on Demo.
+        if cg.plan == "pro" and _due(conn, ch.slug, "holders", cad["holders"], force):
+            _run_source(conn, log, ch.slug, "holders", lambda ch=ch: _holders(conn, cg, ch, cfg))
         if ch.rpc_url and _due(conn, ch.slug, "tps", cad["tps"], force):
             _run_source(conn, log, ch.slug, "tps", lambda: fetch_tps(conn, ch.rpc_url))
 
@@ -156,7 +160,40 @@ def _classify(cg, ch, cfg: dict, shared: dict) -> dict:
         excluded.update(shared[key])
     if len(chain_only) < 10:
         raise ValueError(f"only {len(chain_only)} {plat}-only coins found; platform id wrong?")
-    return {"chain_only_ids": chain_only, "excluded_ids": sorted(excluded), "allow_ids": mf["allow_ids"]}
+    addresses = {c["id"]: c["platforms"][plat] for c in shared["coins_list"]
+                 if (c.get("platforms") or {}).get(plat)}
+    return {"chain_only_ids": chain_only, "excluded_ids": sorted(excluded), "allow_ids": mf["allow_ids"],
+            "addresses": addresses}
+
+
+def holder_tokens(conn, ch, cfg: dict) -> list[str]:
+    """Token addresses shown on the desk: Top movers (via the daily classification) and Hot pools' base tokens."""
+    markets, _ = load_source(conn, ch.slug, "markets")
+    cls, _ = load_source(conn, ch.slug, "classification")
+    pools, _ = load_source(conn, ch.slug, "trending_pools")
+    addrs = (cls or {}).get("addresses") or {}
+    mv = build_movers(markets or [], cfg, cls)
+    out = [addrs[m["id"]] for m in mv["gainers"] + mv["losers"] if addrs.get(m["id"])]
+    out += [pool_base_token(p, ch.coingecko_network) for p in (pools or {}).get("data", [])[:cfg["snapshot"]["hot_pools"]]]
+    seen, uniq = set(), []
+    for a in out:
+        if a and a not in seen:
+            seen.add(a); uniq.append(a)
+    return uniq
+
+
+def _holders(conn, cg, ch, cfg: dict) -> dict:
+    out = {}
+    for addr in holder_tokens(conn, ch, cfg):
+        try:
+            info = (cg.token_info(ch.coingecko_network, addr).get("data") or {}).get("attributes") or {}
+            chart = ((cg.holders_chart(ch.coingecko_network, addr).get("data") or {}).get("attributes") or {})
+        except CoinGeckoError as e:
+            if e.status == 404:
+                continue          # token not indexed on GeckoTerminal
+            raise
+        out[addr] = summarize_holders(info, chart.get("token_holders_list") or [], utcnow())
+    return out
 
 
 def _fx(rates: dict) -> dict:

@@ -5,6 +5,20 @@ coingecko:
   critical_only_above_pct: 90      # above this % of a budget, only critical jobs may call
   alert_at_pct: [90, 100]
 
+coingecko_pro:                       # hackathon Analyst key (COINGECKO_PRO_KEY in .env); Demo is the fallback
+  base_url: https://pro-api.coingecko.com/api/v3
+  until: "2026-12-31"                # free access ends; after this date the Demo key is used again
+  daily_call_budget: 12000
+  monthly_call_budget: 400000        # plan allows 500k; stay well under
+  critical_only_above_pct: 90
+  alert_at_pct: [90, 100]
+
+holders:                            # "real rally or not?" holder test
+  flat_pct: 0.1                      # a 24 h holder change inside ±this counts as flat
+  max_age_hours: 6                   # older holder data is hidden, never shown as current
+  week_note_pct: 5                   # mention the 7-day holder change when it is this big
+  top10_high_pct: 50                 # top 10 wallets at or above this % gets a warning
+
 risk_flags:                         # Hot on-chain pool labels
   low_liquidity_usd: 50000
   new_pool_hours: 24
@@ -47,6 +61,7 @@ cadence_minutes:                     # how often each source is refreshed (colle
   new_pools: 480
   fx: 1440
   classification: 1440
+  holders: 60                        # holder counts for movers + hot pools (paid key only)
   mover_news: 60                     # Google News RSS + BlockDesk search (free)
 
 # Top movers on a chain desk show only that chain's own tokens.

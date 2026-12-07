@@ -79,6 +79,7 @@
     score: ['Track record', 'Every trending pool we list is saved with its price and risk label, then checked again about a day later.'],
     liq: ['Money in the pool', 'The cash sitting in the pool for trading. In a small pool, one big sale can crash the price.'],
     age: ['Age', "How long ago the token's first trading pool opened. Brand-new tokens have no track record."],
+    htest: ['Real rally or not?', 'We compare the price move with the number of wallets holding the coin over the same 24 hours. Price up with more holders means new buyers are coming in. Price up with flat or falling holders means the move comes from wallets that already held it. Wallet counts come from GeckoTerminal and can include bots, so use this as a clue, not proof.'],
     holders: ['Big holders', 'The share of all coins held by the 10 biggest wallets. These can include exchanges and the team.'],
     mint: ['Can more be made?', 'Mint authority: someone can still create new coins. That can water down what holders own.'],
     freeze: ['Can wallets be frozen?', 'Freeze authority: someone can freeze wallets so the coin cannot be moved or sold.'],
@@ -123,9 +124,20 @@
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('.star[data-w]'); if (!b) return;
-    e.preventDefault(); W.toggle(JSON.parse(b.dataset.w));
+    e.preventDefault(); const d = JSON.parse(b.dataset.w), adding = !W.has(d.kind, d.id); W.toggle(d);
     b.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 300 });
+    toast(adding ? `★ ${d.label} added to your watchlist.` : `${d.label} removed from your watchlist.`, adding);
   });
+  /* small note after a star tap, with a shortcut to the Watchlist tab */
+  let tt;
+  const toast = (text, link) => {
+    let t = $('#wtoast');
+    if (!t) { t = document.createElement('div'); t.id = 'wtoast'; t.className = 'wtoast'; t.setAttribute('role', 'status'); $('#desk').appendChild(t); }
+    t.innerHTML = esc(text) + (link ? ' <button type="button">Open watchlist</button>' : '');
+    t.querySelector('button')?.addEventListener('click', () => { show('watch'); t.classList.remove('on'); });
+    t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3500);
+    $('[data-tab="watch"]')?.animate([{ color: 'var(--t-amb)', transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 600 });
+  };
   const GT = 'https://api.geckoterminal.com/api/v2', CG = 'https://api.coingecko.com/api/v3';
   // Free public APIs allow ~30 calls a minute per visitor. Cache answers for a minute and retry once when busy.
   const cache = new Map();
@@ -242,6 +254,9 @@
     else add('na', 'fdv', 'Value vs cash', 'Not enough data.');
     const n = S.filter(x => x.st === 'bad').length, na = S.filter(x => x.st === 'na').length;
     const risk = n >= 3 ? 'high' : n >= 1 ? 'caution' : 'lower', RL = { high: 'High risk', caution: 'Caution', lower: 'Lower risk' };
+    let HM = {}; try { HM = JSON.parse(out.dataset.holders || '{}'); } catch (e) { /* none */ }
+    const hm = HM[addr], HL = { real: 'New buyers', dip: 'Buying the dip', thin: 'Few new buyers', steady: 'Holding steady', exit: 'Wallets leaving', leaving: 'Wallets leaving' };
+    const ht = hm && HL[hm.verdict] ? `<li class="info"><span class="ic">i</span><div><p class="t"><span class="ex" data-ex="htest" tabindex="0" role="button">Real rally or not?</span> · ${esc(HL[hm.verdict])}</p><p class="v">${esc(hm.note)}</p></div></li>` : '';
     const gt = a.gt_score != null ? `<li class="info"><span class="ic">i</span><div><p class="t"><span class="ex" data-ex="gt" tabindex="0" role="button">Trust score</span></p><p class="v">${Math.round(a.gt_score)} out of 100 on GeckoTerminal.</p></div></li>` : '';
     const ic = { ok: '✓', bad: '!', na: '–' };
     const w = JSON.stringify({ kind: 'token', id: addr, label: a.symbol || a.name, price });
@@ -251,7 +266,7 @@
         <span class="px">${money(price)}</span><span class="${cls(chg)}">${chg == null || isNaN(chg) ? '' : pct(chg) + ' 24h'}</span></div>
       <div class="verd"><span class="risk risk--${risk}">${RL[risk]}</span>
         <p><b>${n} of ${S.length} warning signs found.</b> High risk means 3 or more, Caution 1 or 2.${na ? ` ${na} could not be checked.` : ''}</p></div>
-      <ul class="signs">${S.map(x => `<li class="${x.st}"><span class="ic">${ic[x.st]}</span><div><p class="t"><span class="ex" data-ex="${x.key}" tabindex="0" role="button">${esc(x.title)}</span></p><p class="v">${esc(x.val)}</p></div></li>`).join('')}${gt}</ul>
+      <ul class="signs">${S.map(x => `<li class="${x.st}"><span class="ic">${ic[x.st]}</span><div><p class="t"><span class="ex" data-ex="${x.key}" tabindex="0" role="button">${esc(x.title)}</span></p><p class="v">${esc(x.val)}</p></div></li>`).join('')}${ht}${gt}</ul>
       <div class="rep-f"><button class="star" data-long="1" data-w="${esc(w)}"></button>
         <a href="https://www.geckoterminal.com/solana/tokens/${esc(addr)}" target="_blank" rel="noopener">See it on GeckoTerminal</a>
         <span>Live from GeckoTerminal (CoinGecko). Read from the numbers only. Not advice.</span></div></div>`;

@@ -145,10 +145,20 @@ function bdd2_mover_row( $m ) {
 	} else {
 		$out .= '<p class="nw none">No clear catalyst in today\'s coverage.</p>';
 	}
+	$out .= bdd2_holders( $m['holders'] ?? null );
 	if ( is_array( $cov ) && bdd2_https( $cov['url'] ?? '' ) ) {
 		$out .= '<p class="ours"><a href="' . esc_url( $cov['url'] ) . '" data-read>Our story: ' . bdd2_e( $cov['title'] ?? '' ) . '</a></p>';
 	}
 	return $out . '</li>';
+}
+
+/* "Real rally or not?": price move vs holder count (paid holder data; absent = nothing shown). */
+function bdd2_holders( $h ) {
+	$labels = array( 'real' => 'New buyers', 'dip' => 'Buying the dip', 'thin' => 'Few new buyers', 'steady' => 'Holding steady', 'exit' => 'Wallets leaving', 'leaving' => 'Wallets leaving' );
+	$tone   = array( 'real' => 'up', 'dip' => 'up', 'thin' => 'amb', 'steady' => 'flat', 'exit' => 'dn', 'leaving' => 'dn' );
+	$v      = is_array( $h ) ? (string) ( $h['verdict'] ?? '' ) : '';
+	if ( ! isset( $labels[ $v ] ) || empty( $h['note'] ) ) { return ''; }
+	return '<p class="hd hd--' . $tone[ $v ] . '"><span class="hv">' . bdd2_ex( 'htest', bdd2_e( $labels[ $v ] ) ) . '</span> ' . bdd2_e( $h['note'] ) . '</p>';
 }
 
 function bdd2_movers( $s ) {
@@ -168,7 +178,7 @@ function bdd2_pools( $s ) {
 			. '<span class="risk risk--' . bdd2_risk_key( $p['risk'] ?? '' ) . '">' . bdd2_e( bdd2_risk_label( $p['risk'] ?? '' ) ) . '</span>'
 			. '<span class="ch ' . bdd2_cls( $c ) . '">' . bdd2_pct( $c ) . '</span></p>'
 			. '<p class="pn">' . bdd2_e( $p['note'] ?? '' ) . ' <span class="src">' . bdd2_e( bdd2_money( $p['volume_24h_usd'] ?? null ) ) . ' traded · '
-			. bdd2_e( ucwords( (string) ( $p['dex'] ?? '' ) ) ) . '</span></p></li>';
+			. bdd2_e( ucwords( (string) ( $p['dex'] ?? '' ) ) ) . '</span></p>' . bdd2_holders( $p['holders'] ?? null ) . '</li>';
 	}
 	return $h . '</ol>';
 }
@@ -372,6 +382,14 @@ function bdd2_render_desk( array $ctx ) {
 		$sol .= '<li><a href="' . esc_url( $p['url'] ?? '' ) . '" data-read>' . bdd2_e( $p['title'] ?? '' ) . '</a></li>';
 	}
 	$facts = wp_json_encode( bdd2_facts( $s ) );
+	$hmap  = array();   // holder trends for desk tokens, used by the token checker
+	foreach ( array_merge( (array) ( $s['movers']['gainers'] ?? array() ), (array) ( $s['movers']['losers'] ?? array() ), (array) ( $s['hot_pools'] ?? array() ) ) as $r ) {
+		$t = (string) ( $r['token'] ?? '' ); $h = $r['holders'] ?? null;
+		if ( preg_match( '/^[1-9A-HJ-NP-Za-km-z]{32,44}$/', $t ) && is_array( $h ) && ! empty( $h['note'] ) ) {
+			$hmap[ $t ] = array( 'verdict' => (string) ( $h['verdict'] ?? '' ), 'note' => (string) $h['note'], 'as_of' => (string) ( $h['as_of'] ?? '' ) );
+		}
+	}
+	$hjson = wp_json_encode( (object) $hmap );
 
 	ob_start();
 	?>
@@ -417,12 +435,12 @@ function bdd2_render_desk( array $ctx ) {
      <?php echo bdd2_three( $I, $s ); // escaped inside ?>
      <div class="cols">
       <div class="col">
-       <h3><span class="ex h" data-ex="movers" tabindex="0" role="button">Biggest movers 24h</span> <span>Solana tokens over $10M</span></h3>
+       <h3><span class="ex h" data-ex="movers" tabindex="0" role="button">Biggest movers 24h</span> <span>Solana tokens over $10M · <i class="hint">tap ☆ to follow</i></span></h3>
        <div class="sc"><?php echo bdd2_movers( $s ); // escaped inside ?>
         <p class="key">Tap ☆ to follow a coin in your Watchlist. Headlines that name the token in the last 24 h. A headline is not proof of why a price moved. Stablecoins and wrapped tokens are left out.</p></div>
       </div>
       <div class="col">
-       <h3><span class="ex h" data-ex="pool" tabindex="0" role="button">Hot on-chain</span> <span>trending Solana pools · GeckoTerminal</span></h3>
+       <h3><span class="ex h" data-ex="pool" tabindex="0" role="button">Hot on-chain</span> <span>trending Solana pools · GeckoTerminal · <i class="hint">tap ☆ to follow</i></span></h3>
        <div class="sc"><?php echo bdd2_pools( $s ); // escaped inside ?>
         <p class="key"><span class="ex" data-ex="risk" tabindex="0" role="button">Risk</span> is read from the numbers only: pool size, age, valuation and selling. Not advice.</p>
         <div class="legend"><span><span class="risk risk--high">High</span> 2+ warning signs</span><span><span class="risk risk--caution">Caution</span> 1 sign</span><span><span class="risk risk--lower">Lower</span> none</span></div></div>
@@ -439,7 +457,7 @@ function bdd2_render_desk( array $ctx ) {
        <button class="btn btn--go" type="submit">Check</button>
       </form>
       <p class="try">Try: <button type="button" data-q="BONK">BONK</button> <button type="button" data-q="JUP">JUP</button> <button type="button" data-q="WIF">WIF</button> <button type="button" data-q="SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3">SKR (Seeker)</button></p>
-      <div id="chkout" class="chk-out" aria-live="polite"></div>
+      <div id="chkout" data-holders="<?php echo esc_attr( $hjson ); ?>" class="chk-out" aria-live="polite"></div>
      </div>
     </div>
     <div class="pane" data-pane="score" role="tabpanel" hidden><?php echo bdd2_score( $I ); // escaped inside ?></div>
