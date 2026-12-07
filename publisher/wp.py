@@ -14,7 +14,7 @@ import httpx
 from common.settings import DATA_DIR, get_settings
 
 PLUGIN_DIR = Path(__file__).resolve().parent.parent / "wp-plugin" / "blockdesk-desk"
-DEPLOY_SUFFIXES = {".php", ".css", ".js", ".svg", ".txt"}
+DEPLOY_SUFFIXES = {".php", ".css", ".js", ".svg", ".txt", ".webp"}
 
 
 def snapshot_url(base: str, chain: str) -> str:

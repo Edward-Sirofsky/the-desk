@@ -145,3 +145,17 @@ class CoinGeckoClient:
 
     def exchange_rates(self):
         return self.get("/exchange_rates")
+
+    # --- market insight (verified on Demo 2026-12-07) ---
+    def global_data(self):
+        return self.get("/global")["data"]
+
+    def derivatives(self):
+        return self.get("/derivatives")
+
+    def search_trending(self):
+        return self.get("/search/trending")
+
+    def pools_multi(self, network: str, addresses: list[str]):
+        """Up to 30 pools per call."""
+        return self.get(f"/onchain/networks/{network}/pools/multi/{','.join(addresses[:30])}")

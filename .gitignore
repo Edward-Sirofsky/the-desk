@@ -14,3 +14,4 @@ __pycache__/
 .DS_Store
 wp-plugin/dev/posts.json
 wp-plugin/dev/chain_posts.json
+backups/

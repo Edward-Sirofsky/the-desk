@@ -1,0 +1,11 @@
+/* /the-monster/: the BlockDesk monster and the rights notice. */
+.bdd-monster{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:48px;align-items:center;max-width:1000px;margin:0 auto;padding:56px 26px 64px}
+.bdd-monster__art{background:#3FB8A0;border:1.5px solid #1c1a12;box-shadow:6px 6px 0 #1c1a12;padding:28px 24px 10px}
+.bdd-monster__art img{display:block;width:100%;height:auto}
+.bdd-monster__kicker{margin:0 0 6px;font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--bd-red,#a8331d)}
+.bdd-monster h1{margin:0 0 16px;font:400 44px/1.05 var(--display,'Libre Caslon Display',Georgia,serif)}
+.bdd-monster h2{margin:28px 0 10px;padding-top:18px;border-top:3px double var(--bd-rule-2,#c9bf9c);font:600 12px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase}
+.bdd-monster p{margin:0 0 12px;font:17px/1.6 var(--serif,'Spectral',Georgia,serif);color:var(--bd-ink,#1c1a12);max-width:60ch}
+.bdd-monster .bdd-monster__text a{color:#a8331d!important;text-decoration:underline!important;text-underline-offset:3px}
+.bdd-monster__date{margin-top:20px!important;font:12px/1.5 var(--mono,'JetBrains Mono',monospace)!important;color:var(--bd-muted,#635d4a)!important}
+@media (max-width:760px){.bdd-monster{grid-template-columns:1fr;gap:28px;padding:32px 18px 44px}.bdd-monster__art{max-width:260px;margin:0 auto}.bdd-monster h1{font-size:34px}}

@@ -14,6 +14,7 @@ from collector.news import collect_mover_news
 from collector.solana_rpc import fetch_tps
 from common.db import alert_once, last_attempt, load_source, record_failure, save_source, utcnow
 from common.settings import DATA_DIR, get_settings
+from engine import insight as ins
 from engine.snapshot import build_movers, build_snapshot, validate_snapshot
 
 GLOBAL = "_global"
@@ -62,6 +63,23 @@ def run(conn, log, *, force: bool = False) -> dict[str, dict]:
 
     category_rows = None
     shared: dict = {}  # responses reused across chains within one run
+
+    # Whole-market insight, shared by every chain desk.
+    if _due(conn, GLOBAL, "global", cad["global"], force):
+        _run_source(conn, log, GLOBAL, "global", cg.global_data)
+    if _due(conn, GLOBAL, "sectors", cad["category"], force):
+        def _sectors():
+            nonlocal category_rows
+            category_rows = cg.categories()
+            return [{k: r.get(k) for k in ("id", "name", "market_cap", "market_cap_change_24h", "volume_24h")}
+                    for r in category_rows]
+        _run_source(conn, log, GLOBAL, "sectors", _sectors)
+    if _due(conn, GLOBAL, "derivatives", cad["derivatives"], force):
+        _run_source(conn, log, GLOBAL, "derivatives", lambda: [
+            {k: d.get(k) for k in ("market", "symbol", "index_id", "contract_type", "funding_rate", "open_interest", "volume_24h")}
+            for d in cg.derivatives() if d.get("contract_type") == "perpetual"])
+    if _due(conn, GLOBAL, "search_trending", cad["search_trending"], force):
+        _run_source(conn, log, GLOBAL, "search_trending", lambda: {"coins": cg.search_trending().get("coins", [])[:7]})
     snapshots = {}
     for ch in s.enabled_chains:
         if _due(conn, ch.slug, "markets", cad["markets"], force):
@@ -93,6 +111,18 @@ def run(conn, log, *, force: bool = False) -> dict[str, dict]:
         if ch.rpc_url and _due(conn, ch.slug, "tps", cad["tps"], force):
             _run_source(conn, log, ch.slug, "tps", lambda: fetch_tps(conn, ch.rpc_url))
 
+        if not conn.execute("SELECT 1 FROM pool_watch WHERE chain=? LIMIT 1", (ch.slug,)).fetchone():
+            n = ins.backfill_from_snapshots(conn, ch.slug)
+            log.info("scorecard_backfill", chain=ch.slug, pools=n)
+        if _due(conn, ch.slug, "scorecard", cad["scorecard"], force):
+            def _score(ch=ch):
+                due = ins.due_checks(conn, ch.slug, cfg, utcnow())
+                for i in range(0, len(due), 30):
+                    batch = due[i:i + 30]
+                    ins.save_checks(conn, ch.slug, batch, cg.pools_multi(ch.coingecko_network, batch), utcnow())
+                return {"checked": len(due)}
+            _run_source(conn, log, ch.slug, "scorecard", _score)
+
         snap = build_snapshot(conn, ch, cfg)
         body = validate_snapshot(snap, cfg["snapshot"]["max_bytes"])
         conn.execute("INSERT INTO snapshots(chain, generated_at, body) VALUES (?,?,?)",
@@ -105,6 +135,7 @@ def run(conn, log, *, force: bool = False) -> dict[str, dict]:
         tmp.write_bytes(body)
         tmp.replace(out)
         log.info("snapshot_built", chain=ch.slug, bytes=len(body), delayed=snap["delayed"])
+        ins.record_pools(conn, ch.slug, snap["hot_pools"], snap["generated_at"])
         snapshots[ch.slug] = snap
     return snapshots
 

@@ -345,6 +345,87 @@
     "desk_read": {
       "type": "string",
       "maxLength": 400
+    },
+    "insight": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "market": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "fear_greed": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "breadth": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "sectors": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "leverage": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "searched": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "unusual": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "scorecard": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "three_things": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "text",
+              "go"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "go": {
+                "enum": [
+                  "today",
+                  "mood",
+                  "check",
+                  "score",
+                  "watch"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -1,62 +1,111 @@
-# The Desk: Solana movers, the news on them, and what's hot on-chain
+# The Desk: live Solana market insight in plain English
 
 **Live:** https://blockdesk.news/desk/solana/
 
-The Desk is a live Solana market page on [BlockDesk News](https://blockdesk.news). It's drawn as a two-screen trading desk. The left screen holds the BlockDesk newsroom. The right screen is a market terminal that says what the numbers mean, not just what they are:
+The Desk is a live Solana market page on [BlockDesk News](https://blockdesk.news). It's drawn as an illustrated trading desk with three screens and a monster mascot. It explains what the numbers mean, not just what they are, so someone who reads crypto news but doesn't live in a DEX screener can answer three questions in under a minute:
 
-- **The desk read:** the day in one sentence, built only from the numbers. For example: "SOL is down 0.3% today and down 9.0% this week. Biggest Solana mover: TRUMP +4.1%; biggest faller: JTO -9.1%."
-- **Movers & news:** the biggest Solana-native movers over 24 hours (over $10M market cap, with stablecoins, wrapped and staked tokens filtered out). Each mover shows the latest headline that names it, or plainly says "No clear catalyst in today's coverage". It never invents a reason.
-- **Hot on-chain:** trending Solana pools, each with a risk level (High / Caution / Lower) and one plain-English sentence, such as "Only $44k in the pool, so prices swing hard." or "Launched 12 h ago."
-- **Desk props that do something:** the phone shows the trending pool to be careful with. The notepad opens BlockDesk's Solana stories on the left screen. The bobblehead reads out live facts when you tap it.
-
-It's built for people who read crypto news but don't live in a DEX screener. They want to know what moved, whether there's news behind it, and which hot pools are risky.
+1. **What moved on Solana today, and is there news behind it?**
+2. **Is this a real rally, or just a few coins?**
+3. **Is this token or pool safe to touch?**
 
 ![The Desk](docs/screenshots/desk.png)
 
-| Hot on-chain, in plain English | Hide news: the terminal goes full screen |
-|---|---|
-| ![Hot on-chain](docs/screenshots/hot-on-chain.png) | ![Big screen](docs/screenshots/big-screen.png) |
+## What it does
 
-![Articles open inside the left screen](docs/screenshots/article-reader.png)
+The main screen is a market terminal with five tabs. Any dotted word can be tapped for a one-line plain-English explanation.
+
+### Today
+- **3 things to know today:** the day in three short sentences, built only from the numbers (for example: "SOL +6.9% vs the whole crypto market +3.3%. SOL is beating the whole market by 3.6 points."). Tapping one opens the tab with the detail.
+- **Biggest movers 24h:** Solana-native tokens over $10M market cap, with stablecoins, wrapped, bridged and staked tokens left out. Each one shows the latest headline that names it, and BlockDesk's own story when there is one. With no headline it says "No clear catalyst in today's coverage". It never invents a reason.
+- **Hot on-chain:** trending Solana pools, each with a risk label (High / Caution / Lower) and one plain-English sentence, such as "Only $8k in the pool, so prices swing hard."
+
+### Market mood
+![Market mood](docs/screenshots/market-mood.png)
+- **Solana vs the market:** SOL's 24h change next to the whole crypto market's, with a verdict.
+- **Coins up vs down:** how many of the biggest Solana coins rose or fell, to tell a broad rally from a narrow one.
+- **Fear & Greed:** CoinGecko's 0 to 100 score for the market mood.
+- **Bets on SOL futures:** funding rate (weighted by open interest) and open interest across exchanges, with a verdict on whether the crowd leans too far one way.
+- **Hot sectors today:** the CoinGecko categories over $1B gaining and losing the most, plus Solana meme coins.
+- **Most searched on CoinGecko:** what people are looking up, and whether those coins are rising or falling.
+- **Unusual trading:** Solana coins trading 3× or more of their value compared with a typical Solana coin. That's often a sign that something is happening.
+
+### Check a token
+![Check a token](docs/screenshots/check-a-token.png)
+
+Paste any Solana token address, or type a name. The page reads live on-chain data and checks 9 warning signs, each explained in plain English: money in the pool, age, top-10 wallet share, mint authority, freeze authority, honeypot flag, creator holdings, selling pressure, and value vs the cash in its pool. It also shows GeckoTerminal's trust score. 3 or more signs means High risk, 1 or 2 means Caution.
+
+### Track record: do our warnings work?
+![Track record](docs/screenshots/track-record.png)
+
+Every time The Desk lists a trending pool, it saves the pool's price and risk label. About a day later it checks the price again, and the tab shows what happened. In the first checks (7 Dec), pools we warned about fell a median 83.7% (8 of 8 fell, 6 lost more than half), against a median 2.8% fall for pools with no warning signs. The page updates as new checks come in.
+
+### Watchlist
+![Watchlist](docs/screenshots/watchlist.png)
+
+Tap ☆ on any coin, pool or checked token to follow it. It's saved in your browser, with no account needed. The watchlist shows live prices, the change since you added it, and an alert when something moves 10% or more.
+
+### Around the room
+- **Vitals screen:** SOL price, market cap, 24h volume, live network speed (TPS), a 7-day chart, and the trending pool to be careful with.
+- **Newsroom screen:** the latest BlockDesk News stories and BlockDesk's Solana coverage. Articles open inside the screen.
+- **Big screen:** hides the newsroom so the terminal fills the desk.
+- **The monster:** tap him and he tells you a live fact from the data.
+- **Header box:** a mint "THE DESK" box in the site header on every page shows the live SOL price, next to a menu link.
+- **Phones:** the screens stack (terminal, then vitals, then news).
+
+| Big screen | Tap the monster |
+|---|---|
+| ![Big screen](docs/screenshots/big-screen.png) | ![Monster facts](docs/screenshots/monster-facts.png) |
+
+## Who it's for
+
+- **Traders:** see what moved and whether there's a real reason, spot crowded futures bets and unusual trading, and check a token before buying it.
+- **Investors:** tell a broad Solana rally from a narrow one, see if Solana is moving on its own story or with the whole market, and follow coins on a watchlist.
+- **Solana projects:** see how attention, trading and risk look from the outside, which is what their holders see.
 
 ## How CoinGecko API is used
 
-CoinGecko data drives everything on the right screen. A Python collector calls the API on a schedule, with a hard daily and monthly call budget, and builds one validated JSON snapshot:
+CoinGecko data is at the core of every screen. A Python collector calls the API on a schedule, inside a hard daily and monthly call budget (280 a day and 9,000 a month on the Demo plan), and builds one validated JSON snapshot.
 
-| What | Endpoint | How often |
+| What | Endpoint | Refresh |
 |---|---|---|
-| Solana token prices, 24h change, market cap, volume (for movers) | `/coins/markets?category=solana-ecosystem` | 15 min |
-| Solana ecosystem totals | `/coins/categories` | daily |
-| SOL 7-day price chart | `/coins/solana/market_chart` | hourly |
-| Trending pools on Solana (liquidity, volume, FDV, buys/sells, age) | `/onchain/networks/solana/trending_pools` | 30 min |
+| Solana token prices, 24h change, market cap, volume (movers, breadth, unusual trading) | `/coins/markets?category=solana-ecosystem` | 15 min |
+| Trending Solana pools (liquidity, volume, FDV, buys/sells, age) | `/onchain/networks/solana/trending_pools` | 30 min |
+| Re-pricing warned pools for the track record | `/onchain/networks/solana/pools/multi/{addresses}` | 2 h |
 | Newly created Solana pools | `/onchain/networks/solana/new_pools` | 8 h |
-| Which tokens are really Solana-native (platform addresses) | `/coins/list?include_platform=true` | daily |
+| Whole-market cap and change, Fear & Greed | `/global` | 2 h |
+| Hot sectors, Solana ecosystem totals | `/coins/categories` | 2 h |
+| SOL perpetual funding rates and open interest | `/derivatives` | 3 h |
+| Most searched coins | `/search/trending` | 2 h |
+| SOL 7-day price chart | `/coins/solana/market_chart` | 1 h |
+| Which tokens are really Solana-native | `/coins/list?include_platform=true` | daily |
 | Currency conversion | `/exchange_rates` | daily |
 
-The **risk levels** come straight from the on-chain pool data. A pool gets a warning sign when liquidity is under $50k, when it's under 24 hours old, when FDV is over 100× liquidity, or when sells outnumber buys 2 to 1 in the last hour. Two or more signs is **High**, one is **Caution**, and none is **Lower**.
+In the visitor's browser, the token checker and watchlist read CoinGecko's public on-chain API (GeckoTerminal) and `/simple/price` directly. No API key ever reaches the browser, and answers are cached for a minute to stay inside the public rate limit.
 
 CoinGecko is credited wherever its data appears ("Powered by CoinGecko", linked).
 
 ## How Solana is used
 
-- **Solana on-chain data:** trending and new Solana DEX pools (via CoinGecko's on-chain API), each with its DEX, liquidity, FDV and buy/sell flow.
-- **Live network speed:** transactions per second from a Solana RPC node (`getRecentPerformanceSamples`), shown on the terminal.
-- **Solana-only movers:** tokens are kept only if CoinGecko lists a Solana platform address for them and they aren't wrapped, bridged or staked versions of other assets.
+- **Solana on-chain data:** trending, new and watched Solana DEX pools through CoinGecko's on-chain API (DEX, liquidity, FDV, buys and sells, pool age).
+- **Token safety checks:** live Solana token data for any address: mint authority, freeze authority, top holders, creator holdings and honeypot flags.
+- **Live network speed:** transactions per second from a Solana RPC node (`getRecentPerformanceSamples`).
+- **Solana-only movers:** tokens are kept only if CoinGecko lists a Solana platform address for them, and they aren't wrapped, bridged or staked versions of other assets.
 
 ## How it works
 
 ```
 CoinGecko API ─┐
 Solana RPC ────┼─> Python collector (every 15 min) ──> snapshot JSON ──> WordPress plugin ──> /desk/solana/
-Google News ───┘    budgets, caching, validation         (HTTPS push)       (server-rendered, no
-BlockDesk REST ─┘                                                            API key in the browser)
+News search ───┘    budgets, caching, validation,        (HTTPS push)       server-rendered page,
+                    insight, track record (SQLite)                         live checks in the browser
 ```
 
 - `collector/`: API clients (CoinGecko with a call budget, Solana RPC, news) and the scheduled run.
 - `engine/snapshot.py`: turns raw data into movers, pool risk notes and the desk read, then validates the result against `config/snapshot.schema.json`.
-- `publisher/wp.py`: pushes the snapshot to the plugin's REST endpoint, using a WordPress application password.
-- `wp-plugin/blockdesk-desk/`: the WordPress plugin. It renders the desk server-side (fast, indexable, works without JavaScript) and escapes every value from the API.
-- If a source fails, the page shows the last good data with its real time and a "Data delayed" note, never made-up numbers.
+- `engine/insight.py`: market mood, breadth, sectors, futures leverage, unusual trading, the warning track record and the 3 things to know.
+- `publisher/wp.py`: pushes the snapshot to the plugin's REST endpoint with a WordPress application password.
+- `wp-plugin/blockdesk-desk/`: the WordPress plugin. It renders the desk on the server (fast and indexable) and escapes every value that comes from an API.
+- If a source fails, the page shows the last good data with its real time and a "Data delayed" note. It never shows made-up numbers.
 
 ## Run it yourself
 
@@ -72,24 +121,22 @@ uv run desk budget          # shows how many API calls were used
 php -S 127.0.0.1:8787 wp-plugin/dev/router.php
 ```
 
-Then open http://127.0.0.1:8787/desk/solana/. The local preview runs without WordPress. Without a collect, it falls back to the sample snapshot in `tests/fixtures/`. To show real BlockDesk headlines on the left screen, run `uv run python wp-plugin/dev/fetch_posts.py` first.
+Then open http://127.0.0.1:8787/. The local preview runs without WordPress. Before the first collect, it uses the sample snapshot in `tests/fixtures/`. To show real BlockDesk headlines on the newsroom screen, run `uv run python wp-plugin/dev/fetch_posts.py` first.
 
 Tests:
 
 ```bash
-uv run pytest
-php wp-plugin/dev/test_plugin.php
+uv run pytest                      # collector, snapshot and insight
+php wp-plugin/dev/test_plugin.php  # plugin: validation, escaping, URL safety
 ```
-
-To run it on a WordPress site, install `wp-plugin/blockdesk-desk/`, activate it, then run `uv run desk collect --push` on a schedule. `ops/launchd/` has a macOS LaunchAgent that does this every 15 minutes.
 
 ## Built during the hackathon
 
-Everything in this repo was built from 4 December 2026, during the [Long Tail hackathon](https://superteam.fun/earn/hackathon/long-tail/) (CoinGecko API × Superteam), for the Analytics, Data & Media track. BlockDesk News itself, the WordPress site the desk lives on, existed before.
+The whole project was started and built from 4 December 2026, during the CoinGecko × Superteam Solana hackathon:
 
-## Honesty rules the code follows
+- **4 Dec:** data collector with call budgets, Solana snapshot, movers with news, plain-English pool risk, and the first desk on blockdesk.news.
+- **7 Dec:** market mood, unusual trading, the warning track record, 3 things to know today, the token checker, the watchlist, tap-to-explain, the new illustrated three-screen desk with the monster, the site-wide header box and the phone layout.
 
-- Every number comes from a recorded API response.
-- A headline is shown as "in the news", never as the proven cause of a price move.
-- No fake "live" data: stale data is labelled with its real time.
-- API keys stay on the server side, in `.env`, and are never sent to the browser or committed (a gitleaks pre-commit hook is in `ops/pre-commit`).
+## Rights
+
+The code is © 2026 BlockDesk News. The BlockDesk monster character and the desk artwork belong to BlockDesk News, with all rights reserved: https://blockdesk.news/the-monster/

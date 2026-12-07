@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       BlockDesk Desk
  * Description:       The Desk: live on-chain data and news at /desk/. Data is pushed from the BlockDesk Mac; this plugin stores it and renders the pages.
- * Version:           0.1.2
+ * Version:           0.2.5
  * Requires at least: 6.3
  * Requires PHP:      8.0
  * Author:            BlockDesk News
@@ -12,12 +12,13 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'BDD_VER', '0.1.2' );
+define( 'BDD_VER', '0.2.5' );
 define( 'BDD_DIR', __DIR__ );
 define( 'BDD_URL', plugin_dir_url( __FILE__ ) );
 define( 'BDD_MAX_BYTES', 524288 );
 
-require_once BDD_DIR . '/includes/scene.php';
+require_once BDD_DIR . '/includes/desk2.php';
+require_once BDD_DIR . '/includes/monster.php';
 
 /** Chains. Disabled chains show as "soon" with no link, so no empty pages get indexed. */
 function bdd_chains() {
@@ -108,8 +109,8 @@ function bdd_render_page() {
 	// Short page-cache life so the server HTML is never far behind the data. Purged on every push too.
 	do_action( 'litespeed_control_set_ttl', 900 );
 
-	wp_enqueue_style( 'blockdesk-desk', BDD_URL . 'assets/desk.css', array(), BDD_VER );
-	wp_enqueue_script( 'blockdesk-desk', BDD_URL . 'assets/desk.js', array(), BDD_VER, array( 'strategy' => 'defer', 'in_footer' => true ) );
+	wp_enqueue_style( 'blockdesk-desk', BDD_URL . 'assets/desk2.css', array(), BDD_VER );
+	wp_enqueue_script( 'blockdesk-desk', BDD_URL . 'assets/desk2.js', array(), BDD_VER, array( 'strategy' => 'defer', 'in_footer' => true ) );
 
 	$ctx = array(
 		'view'       => $cur['view'],
@@ -126,11 +127,11 @@ function bdd_render_page() {
 		'telegram'   => (string) get_option( 'bdd_telegram_url', '' ),
 		'desk'       => get_option( 'bdd_default_desk', 'glass' ) === 'walnut' ? 'walnut' : 'glass',
 		'h1'         => $cur['h1'],
+		'art'        => BDD_URL . 'assets/art/',
 	);
 
 	get_header();
-	echo bdd_svg_defs(); // static markup
-	echo '<div id="bdd-main" class="bdd-main">' . bdd_render_desk( $ctx ) . '</div>'; // escaped inside
+	echo '<div id="bdd-main" class="bdd-main">' . bdd2_render_desk( $ctx ) . '</div>'; // escaped inside
 	get_footer();
 }
 
@@ -146,7 +147,7 @@ function bdd_wire_posts() {
 	$out = array();
 	foreach ( $q->posts as $p ) {
 		$cats  = get_the_category( $p->ID );
-		$thumb = get_the_post_thumbnail_url( $p, 'thumbnail' );
+		$thumb = get_the_post_thumbnail_url( $p, 'medium' );
 		$out[] = array(
 			'title'    => html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ),
 			'url'      => get_permalink( $p ),
@@ -329,8 +330,70 @@ function bdd_clean_snapshot( array $s ) {
 			$s['hot_pools'][ $i ]['url'] = 'https://www.geckoterminal.com/solana/pools';
 		}
 	}
+	foreach ( (array) ( $s['insight']['scorecard']['recent'] ?? array() ) as $i => $r ) {
+		if ( ! bdd_url_on( $r['url'] ?? '', 'www.geckoterminal.com' ) ) {
+			$s['insight']['scorecard']['recent'][ $i ]['url'] = 'https://www.geckoterminal.com/solana/pools';
+		}
+	}
+	foreach ( (array) ( $s['insight']['searched']['coins'] ?? array() ) as $i => $c ) {
+		if ( ! bdd_url_on( $c['url'] ?? '', 'www.coingecko.com' ) ) {
+			$s['insight']['searched']['coins'][ $i ]['url'] = 'https://www.coingecko.com/';
+		}
+	}
 	if ( isset( $s['attribution']['url'] ) && wp_parse_url( $s['attribution']['url'], PHP_URL_HOST ) !== 'www.coingecko.com' ) {
 		$s['attribution']['url'] = 'https://www.coingecko.com/';
 	}
 	return $s;
 }
+
+function bdd_url_on( $u, $host ) {
+	return is_string( $u ) && wp_parse_url( $u, PHP_URL_SCHEME ) === 'https' && wp_parse_url( $u, PHP_URL_HOST ) === $host;
+}
+
+/* ------------------------------------------- site-wide: header box and menu item */
+
+/** Tiny public read of the SOL price for the header box. Never cached, so cached pages still show a fresh number. */
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'blockdesk/v1', '/desk/(?P<chain>[a-z0-9-]+)/pulse', array(
+		'methods'             => 'GET',
+		'permission_callback' => '__return_true',
+		'callback'            => function ( WP_REST_Request $req ) {
+			$chain = sanitize_key( $req['chain'] );
+			$s     = bdd_chain_enabled( $chain ) ? bdd_get_snapshot( $chain ) : null;
+			if ( ! $s ) { return bdd_nocache_response( array( 'code' => 'no_data' ), 404 ); }
+			$asof = bdd_ts( $s['data_as_of'] ?? '' );
+			return bdd_nocache_response( array(
+				'price'      => $s['stats']['price']['value_usd'] ?? null,
+				'change_24h' => $s['stats']['price']['change_24h_pct'] ?? null,
+				'data_as_of' => $s['data_as_of'] ?? null,
+				'delayed'    => ! empty( $s['delayed'] ) || ( $asof && time() - $asof > 45 * 60 ),
+			) );
+		},
+	) );
+} );
+
+add_action( 'wp_enqueue_scripts', function () {
+	if ( is_admin() ) { return; }
+	wp_enqueue_style( 'blockdesk-deskbox', BDD_URL . 'assets/deskbox.css', array(), BDD_VER );
+	wp_enqueue_script( 'blockdesk-deskbox', BDD_URL . 'assets/deskbox.js', array(), BDD_VER, array( 'strategy' => 'defer', 'in_footer' => true ) );
+	wp_add_inline_script( 'blockdesk-deskbox', 'window.BDD_BOX=' . wp_json_encode( array(
+		'url'   => home_url( '/desk/solana/' ),
+		'pulse' => rest_url( 'blockdesk/v1/desk/solana/pulse' ),
+		'img'   => BDD_URL . 'assets/art/monster-h15.webp',
+		'here'  => (bool) bdd_current(),
+		'monster' => home_url( '/the-monster/' ),
+	) ) . ';', 'before' );
+} );
+
+/** After an update, clear the page cache once so every cached page picks up the header box and menu item. */
+add_action( 'init', function () {
+	if ( get_option( 'bdd_cache_ver' ) === BDD_VER ) { return; }
+	update_option( 'bdd_cache_ver', BDD_VER, false );
+	flush_rewrite_rules( false );
+	do_action( 'litespeed_purge_all', 'BlockDesk Desk updated' );
+} );
+
+add_filter( 'body_class', function ( $c ) {
+	if ( bdd_current() ) { $c[] = 'bdd-desk-page'; }
+	return $c;
+} );

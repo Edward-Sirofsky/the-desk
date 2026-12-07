@@ -51,6 +51,22 @@ CREATE TABLE IF NOT EXISTS snapshots (
     push_error TEXT
 );
 
+-- Scorecard: each trending pool the first time we list it, re-priced ~24 h later.
+CREATE TABLE IF NOT EXISTS pool_watch (
+    chain TEXT NOT NULL,
+    address TEXT NOT NULL,
+    name TEXT,
+    url TEXT,
+    risk TEXT,                        -- high | caution | lower, when first listed
+    note TEXT,
+    price_at REAL NOT NULL,           -- base token price (USD) when first listed
+    seen_at TEXT NOT NULL,
+    check_price REAL,
+    checked_at TEXT,
+    status TEXT,                      -- ok | gone (no longer returned by GeckoTerminal)
+    PRIMARY KEY (chain, address)
+);
+
 -- One row per alert key per period, so Ed gets each alert once.
 CREATE TABLE IF NOT EXISTS alerts_sent (
     key TEXT PRIMARY KEY,

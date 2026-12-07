@@ -11,6 +11,9 @@ from urllib.parse import urlparse
 
 from common.db import iso, load_source, parse_iso, utcnow
 from common.settings import CONFIG_DIR, Chain
+from engine import insight as ins
+
+GLOBAL = "_global"
 
 SCHEMA_VERSION = 1
 ATTRIBUTION = {"text": "Powered by CoinGecko", "url": "https://www.coingecko.com/"}
@@ -264,6 +267,26 @@ def build_snapshot(conn, chain: Chain, cfg: dict, now: datetime | None = None) -
     sym = ((native or {}).get("symbol") or chain.slug).upper()
     sources["mover_news"] = _source_meta(mn_at, now, 180)
 
+    glob, g_at = load_source(conn, GLOBAL, "global")
+    cats, s_at = load_source(conn, GLOBAL, "sectors")
+    derivs, d_at = load_source(conn, GLOBAL, "derivatives")
+    trend, t2_at = load_source(conn, GLOBAL, "search_trending")
+    mv = ins.market_vs(stats["price"]["change_24h_pct"], glob)
+    br = ins.breadth(markets or [], cfg, classification)
+    sec = ins.sectors(cats, cfg)
+    lev = ins.leverage(derivs, sym)
+    unu = ins.unusual(markets or [], cfg, classification)
+    sc = ins.scorecard(conn, chain.slug)
+    insight = {
+        "market": mv, "fear_greed": ins.fear_greed(glob), "breadth": br, "sectors": sec, "leverage": lev,
+        "searched": ins.searched(trend), "unusual": unu, "scorecard": sc,
+        "three_things": ins.three_things(sym, mv, br, sec, pools, lev, unu, sc),
+    }
+    sources["global"] = _source_meta(g_at, now, 300)
+    sources["sectors"] = _source_meta(s_at, now, 300)
+    sources["derivatives"] = _source_meta(d_at, now, 420)
+    sources["search_trending"] = _source_meta(t2_at, now, 300)
+
     return {
         "schema_version": SCHEMA_VERSION,
         "chain": chain.slug,
@@ -276,6 +299,7 @@ def build_snapshot(conn, chain: Chain, cfg: dict, now: datetime | None = None) -
         "chart_7d": {"coin_id": chain.native_coin_id, "points": chart_pts},
         "movers": movers,
         "hot_pools": pools,
+        "insight": insight,
         "sources": sources,
         "attribution": ATTRIBUTION,
     }

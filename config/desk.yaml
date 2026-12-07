@@ -23,6 +23,13 @@ snapshot:
   hot_pools: 8
   stale_after_minutes: 45            # older than this → "data delayed"
 
+insight:
+  sector_min_market_cap_usd: 1000000000   # Hot sectors ignore categories smaller than this
+  unusual_min_market_cap_usd: 10000000
+  unusual_turnover_x: 3.0                 # flag a coin trading ≥ 3× the typical Solana coin's share of its value
+  scorecard_after_hours: 24
+  scorecard_max_age_days: 7
+
 allowed_image_hosts:
   - coin-images.coingecko.com
   - assets.coingecko.com
@@ -31,7 +38,11 @@ cadence_minutes:                     # how often each source is refreshed (colle
   markets: 15
   tps: 15
   trending_pools: 30
-  category: 1440                     # CoinGecko returns null totals for solana-ecosystem (2026-12-04); checked daily
+  category: 120                      # also feeds Hot sectors (one /coins/categories call serves both)
+  global: 120                        # whole-market cap, BTC share, CoinGecko Fear & Greed
+  derivatives: 180                   # SOL perpetuals: funding + open interest
+  search_trending: 120               # most searched on CoinGecko
+  scorecard: 120                     # re-price warned pools ~24 h after we flagged them
   chart: 60
   new_pools: 480
   fx: 1440
