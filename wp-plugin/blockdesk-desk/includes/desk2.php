@@ -422,7 +422,7 @@ function bdd2_render_desk( array $ctx ) {
   <section class="mon mon--t" aria-label="Solana market terminal">
    <div class="scr term term--main">
     <div class="t-top"><b>SOL</b><span class="px"><?php echo $px; // escaped ?></span><span class="<?php echo $pcls; ?>"><?php echo esc_html( $chg ); ?></span><span>24h</span>
-     <span class="lv"><i></i><?php echo esc_html( strtolower( $upd[0] ) . substr( $upd, 1 ) ); ?></span><a href="<?php echo $attr; // escaped ?>" target="_blank" rel="noopener">Powered by CoinGecko</a></div>
+     <span class="lv"><i></i><?php echo esc_html( strtolower( $upd[0] ) . substr( $upd, 1 ) ); ?></span><a class="cg" href="<?php echo $attr; // escaped ?>" target="_blank" rel="noopener">Data powered by <img src="<?php echo esc_url( $art . 'coingecko-lockup.svg' ); ?>" alt="CoinGecko" width="1000" height="219"></a></div>
     <nav class="tabs" role="tablist" aria-label="Terminal views">
      <button type="button" role="tab" data-tab="today" aria-selected="true">Today</button>
      <button type="button" role="tab" data-tab="mood" aria-selected="false">Market mood</button>

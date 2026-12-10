@@ -19,7 +19,7 @@ if ( $uri === '/pulse' ) {
 if ( strpos( $uri, '/assets/' ) === 0 ) {
 	$f = realpath( $plugin . $uri );
 	if ( $f && strpos( $f, realpath( $plugin . '/assets' ) ) === 0 ) {
-		$types = array( 'css' => 'text/css', 'js' => 'application/javascript', 'webp' => 'image/webp' );
+		$types = array( 'css' => 'text/css', 'js' => 'application/javascript', 'webp' => 'image/webp', 'svg' => 'image/svg+xml' );
 		header( 'Content-Type: ' . ( $types[ pathinfo( $f, PATHINFO_EXTENSION ) ] ?? 'application/octet-stream' ) );
 		readfile( $f );
 		return true;

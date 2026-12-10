@@ -120,6 +120,8 @@
 .bdd2 .t-top .lv{margin-left:auto;display:flex;align-items:center;gap:calc(.35*var(--u))}
 .bdd2 .t-top .lv i{width:calc(.4*var(--u));height:calc(.4*var(--u));border-radius:50%;background:var(--t-up);animation:blink 2s infinite}
 .bdd2 .t-top a{color:var(--t-ink)}
+.bdd2 .t-top a.cg{display:inline-flex;align-items:center;gap:calc(.3*var(--u));color:var(--t-dim);text-decoration:none;align-self:center}
+.bdd2 .t-top a.cg img{height:calc(.95*var(--u));width:auto;display:block}
 .bdd2 .read{font:calc(.8*var(--u))/1.4 var(--serif);margin:calc(.45*var(--u)) 0 calc(.35*var(--u))}
 .bdd2 .read em{font:600 calc(.46*var(--u)) var(--mono);font-style:normal;letter-spacing:calc(.08*var(--u));text-transform:uppercase;background:var(--t-amb);color:var(--scr);padding:calc(.08*var(--u)) calc(.3*var(--u));margin-right:calc(.4*var(--u));vertical-align:calc(.1*var(--u))}
 .bdd2 .cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:calc(1*var(--u))}
