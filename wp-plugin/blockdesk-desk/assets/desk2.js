@@ -293,4 +293,43 @@
     st.style.setProperty('--bot', bot + 'px');
   };
   f(); addEventListener('resize', f); addEventListener('load', f); setTimeout(f, 1500);
+  addEventListener('bdd:refit', f);
+})();
+
+/* desk page on big screens: fold the site header into one slim bar; a button shows it again, scrolling folds it */
+(() => {
+  const body = document.body, nav = document.querySelector('.bd-nav');
+  if (!body.classList.contains('bdd-desk-page') || !nav || !document.querySelector('.bdd2.stage')) return;
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const txt = s => (document.querySelector(s)?.textContent || '').trim();
+
+  const mark = el('a', 'bdd-bar-mark', 'Blockdesk News'); mark.append(el('span', 'dot', '.'));
+  mark.href = document.querySelector('.bd-nameplate a')?.href || '/';
+
+  /* SOL from the desk's own terminal, Fear & Greed from the masthead: copied as shown, nothing new */
+  const stats = el('div', 'bdd-bar-stats');
+  const solPx = txt('.bdd2 .t-top .px'), solCh = document.querySelector('.bdd2 .t-top .px + span');
+  if (solPx) {
+    const s = el('span'); s.append('SOL ', el('b', '', solPx));
+    if (solCh && solCh.textContent.trim()) s.append(' ', el('span', solCh.classList.contains('dn') ? 'dn' : 'up', solCh.textContent.trim()));
+    stats.append(s);
+  }
+  const fgV = txt('#bd-almanac-fng .val'), fgD = txt('#bd-almanac-fng .delta');
+  if (fgV) { const s = el('span'); s.append('Fear & Greed ', el('b', '', fgV)); if (fgD) s.append(el('span', 'fgw', ' · ' + fgD)); stats.append(s); }
+
+  const btn = el('button', 'bdd-hdr-btn'); btn.type = 'button';
+  let openAt = 0;
+  const set = open => {
+    body.classList.toggle('bdd-hdr-open', open);
+    btn.setAttribute('aria-expanded', open);
+    btn.textContent = open ? 'Hide header ▴' : 'Show header ▾';
+    openAt = scrollY;
+    dispatchEvent(new Event('bdd:refit'));
+  };
+  btn.addEventListener('click', () => set(!body.classList.contains('bdd-hdr-open')));
+  addEventListener('scroll', () => { if (body.classList.contains('bdd-hdr-open') && scrollY > openAt + 40) set(false); }, { passive: true });
+
+  nav.classList.add('bdd-bar');
+  nav.prepend(mark); nav.append(stats, btn);
+  set(false);
 })();
